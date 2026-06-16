@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>AI Rogesn - Full System</title>
+
+    <style>
+
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; height: 100vh; margin: 0; padding-top: 50px; }
+
+        #new-chat-btn { position: absolute; top: 20px; left: 20px; padding: 10px 15px; background: #fff; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; }
+
+        #chat-box { width: 500px; height: 60vh; background: white; border-radius: 10px; overflow-y: scroll; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+
+        #input-container { width: 500px; display: flex; align-items: center; border: 2px solid #ddd; border-radius: 25px; padding: 5px 15px; background: white; }
+
+        #userInput { flex-grow: 1; border: none; padding: 10px; outline: none; }
+
+        .icon-btn { border: none; background: none; cursor: pointer; font-size: 20px; padding: 5px; }
+
+        #send-btn { background-color: #007bff; color: white; border: none; border-radius: 50%; width: 35px; height: 35px; cursor: pointer; display: flex; align-items: center; justify-content: center;}
+
+        .generated-image { max-width: 300px; border-radius: 10px; margin-top: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+    <button id="new-chat-btn" onclick="resetChat()">+ Đoạn chat mới</button>
+
+
+
+    <h2>AI Rogesn</h2>
+
+    <div id="chat-box"></div>
+
+
+
+    <div id="input-container">
+
+        <button class="icon-btn" onclick="generateRandomImage()" title="Tạo ảnh">🎨</button>
+
+        <input type="text" id="userInput" placeholder="Nhập từ khóa...">
+
+        <button id="send-btn" onclick="sendMessage()">&#8679;</button>
+
+    </div>
+
+
+
+    <script>
+
+        const brain = {
+
+            // Vẻ đẹp & Khen
+
+            "đẹp": { answer: "Chào bạn! Bạn rất đẹp.", priority: 10 },
+
+            "xinh": { answer: "Chào bạn! Bạn rất đẹp.", priority: 10 },
+
+            "tuyệt": { answer: "Chào bạn! Bạn rất đẹp.", priority: 10 },
+
+            "tạo ảnh": { answer: "Đang tạo ảnh cho bạn đây!", priority: 10, action: "generate" },
+
+            
+
+            // Tính cách & Màu sắc
+
+            "khùng": { answer: "Đừng nói vậy, bạn chỉ đang có chút sáng tạo khác biệt thôi mà!", priority: 9 },
+
+            "điên": { answer: "Những người điên rồ nhất thường là những người thay đổi thế giới đấy!", priority: 9 },
+
+            "quá": { answer: "Mọi thứ đều có mức độ, hãy giữ cân bằng nhé!", priority: 9 },
+
+            "trời": { answer: "Bầu trời bao la luôn là nguồn cảm hứng bất tận.", priority: 9 },
+
+            "xanh": { answer: "Màu xanh của hy vọng và sự bình yên.", priority: 9 },
+
+            "đỏ": { answer: "Màu đỏ tượng trưng cho năng lượng và nhiệt huyết.", priority: 9 },
+
+            "vàng": { answer: "Màu vàng của ánh nắng mặt trời rực rỡ.", priority: 9 },
+
+            "cam": { answer: "Màu cam mang lại sự ấm áp và sáng tạo.", priority: 9 },
+
+            "xanh lá": { answer: "Màu xanh lá của thiên nhiên và sự tươi mát.", priority: 9 },
+
+            "hồng": { answer: "Màu hồng luôn mang lại cảm giác dịu dàng và yêu đời.", priority: 9 },
+
+
+
+            // Sức khỏe
+
+            "bệnh": { answer: "Ôi, bạn bị bệnh sao? Nhớ nghỉ ngơi và uống nước ấm nhé!", priority: 9 },
+
+            "cảm": { answer: "Bạn bị cảm à? Hãy uống trà gừng và ngủ sớm đi.", priority: 9 },
+
+            "virus": { answer: "Bạn nên giữ gìn vệ sinh và đeo khẩu trang nhé!", priority: 9 },
+
+            "covid": { answer: "Hãy tuân thủ quy tắc 5K để bảo vệ bản thân nhé!", priority: 9 },
+
+            "lạnh": { answer: "Trời lạnh thì nhớ mặc ấm vào nhé!", priority: 9 },
+
+            "nóng": { answer: "Trời nóng quá thì nhớ uống nhiều nước nhé.", priority: 9 },
+
+            "hả": { answer: "Đúng rồi bạn ơi, mình luôn quan tâm đến bạn mà!", priority: 9 },
+
+
+
+            // Vũ trụ & So sánh
+
+            "trái đất": { answer: "Trái Đất là mái nhà thân yêu của chúng ta.", priority: 9 },
+
+            "sao hỏa": { answer: "Sao Hỏa là hành tinh đỏ đầy bí ẩn.", priority: 9 },
+
+            "mặt trăng": { answer: "Mặt Trăng luôn soi sáng dịu dàng.", priority: 9 },
+
+            "mặt trời": { answer: "Mặt Trời là ngôi sao lớn nhất, mang lại năng lượng.", priority: 9 },
+
+            "sao thủy": { answer: "Sao Thủy là hành tinh nhỏ nhất.", priority: 9 },
+
+            "sao kim": { answer: "Sao Kim là hành tinh nóng nhất.", priority: 9 },
+
+            "sao mộc": { answer: "Sao Mộc là hành tinh lớn nhất.", priority: 9 },
+
+            "sao thổ": { answer: "Sao Thổ nổi tiếng với vành đai lấp lánh.", priority: 9 },
+
+            "sao thiên vương": { answer: "Sao Thiên Vương là hành tinh băng giá.", priority: 9 },
+
+            "sao hải vương": { answer: "Sao Hải Vương xa xôi nhất.", priority: 9 },
+
+            "xa": { answer: "Vũ trụ bao la, mọi thứ cách nhau rất xa.", priority: 8 },
+
+            "gần": { answer: "Gần hay xa đều là cảm giác, quan trọng là ta vẫn kết nối.", priority: 8 },
+
+            "to": { answer: "Vũ trụ này vô cùng to lớn!", priority: 8 },
+
+            "bự": { answer: "Wow, cái đó thực sự rất bự!", priority: 8 },
+
+            "nhỏ": { answer: "Dù nhỏ bé, nhưng mỗi hạt bụi vũ trụ đều giá trị.", priority: 8 },
+
+            "xíu": { answer: "Nhỏ xíu thôi nhưng chứa đựng nhiều điều kỳ diệu đó!", priority: 8 },
+
+            "tí": { answer: "Chỉ tí tẹo thôi nhưng cũng có thể tạo nên thay đổi lớn.", priority: 8 },
+
+
+
+            // Dự án & Xưng hô
+
+            "rogers space": { answer: "Rogers Space là dự án tuyệt vời bạn đang xây dựng!", priority: 8 },
+
+            "tên lửa": { answer: "Tên lửa là biểu tượng vươn xa chinh phục vũ trụ!", priority: 8 },
+
+            "lập trình": { answer: "Lập trình là cách chúng ta biến ý tưởng thành hiện thực.", priority: 8 },
+
+            "trai": { answer: "Chào bạn! Bạn đang nhắc đến một bạn trai à?", priority: 7 },
+
+            "gái": { answer: "Chào bạn! Bạn đang nhắc đến một bạn gái à?", priority: 7 },
+
+            "anh": { answer: "Chào anh! Rất vui được trò chuyện cùng anh.", priority: 7 },
+
+            "em": { answer: "Chào em! Rogesn luôn sẵn sàng lắng nghe em.", priority: 7 },
+
+            "mình": { answer: "Mình luôn ở đây để đồng hành cùng bạn.", priority: 5 },
+
+            "tôi": { answer: "Tôi là Rogesn, trợ lý AI của bạn.", priority: 5 },
+
+            "bạn": { answer: "Mình đây, mình vẫn luôn lắng nghe.", priority: 5 }
+
+        };
+
+
+
+        const randomImages = ["https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400", "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=400"];
+
+
+
+        function getAIResponse(input) {
+
+            let text = input.toLowerCase();
+
+
+
+            // 1. Logic tự động trả lời Màu gì
+
+            if (text.includes("màu gì")) {
+
+                if (text.includes("trời")) return "Bầu trời thường có màu xanh dương tuyệt đẹp!";
+
+                if (text.includes("đất") || text.includes("trái đất")) return "Trái Đất là hành tinh xanh huyền bí.";
+
+                if (text.includes("hỏa")) return "Sao Hỏa có màu đỏ đặc trưng do sắt oxit trên bề mặt.";
+
+                if (text.includes("mặt trời")) return "Mặt trời nhìn từ Trái Đất thường có màu vàng rực rỡ.";
+
+                if (text.includes("tên lửa")) return "Tên lửa thường có màu trắng hoặc bạc để phản xạ nhiệt.";
+
+                return "Câu hỏi thú vị quá! Rogesn đang tra cứu màu sắc đó cho bạn.";
+
+            }
+
+
+
+            // 2. Logic tìm kiếm theo bộ não (Priority)
+
+            let bestMatch = null;
+
+            let highestPriority = -1;
+
+            for (let key in brain) {
+
+                if (text.includes(key) && brain[key].priority > highestPriority) {
+
+                    highestPriority = brain[key].priority;
+
+                    bestMatch = brain[key].answer;
+
+                    if (brain[key].action === "generate") generateRandomImage();
+
+                }
+
+            }
+
+            return bestMatch || "Rogesn chưa rõ lắm. Bạn thử hỏi 'Trái Đất màu gì?' xem sao nhé!";
+
+        }
+
+
+
+        function sendMessage() {
+
+            let input = document.getElementById("userInput");
+
+            let chatBox = document.getElementById("chat-box");
+
+            if (input.value.trim() === "") return;
+
+            chatBox.innerHTML += `<p><b>Bạn:</b> ${input.value}</p>`;
+
+            chatBox.innerHTML += `<p><b>Rogesn:</b> ${getAIResponse(input.value)}</p>`;
+
+            input.value = "";
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+        }
+
+
+
+        function generateRandomImage() {
+
+            let url = randomImages[Math.floor(Math.random() * randomImages.length)];
+
+            document.getElementById("chat-box").innerHTML += `<p><b>Rogesn:</b><br><img src="${url}" class="generated-image"></p>`;
+
+        }
+
+
+
+        function resetChat() {
+
+            document.getElementById("chat-box").innerHTML = `<p><i>Rogesn: Chào bạn! Bạn có muốn hỏi gì về vũ trụ hay màu sắc không?</i></p>`;
+
+        }
+
+
+
+        window.onload = resetChat;
+        document.getElementById("userInput").addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+});
+    </script>
+
+</body>
+
+</html>
